@@ -2,39 +2,33 @@
 
 ## Что нужно
 
-- **Windows 10/11 x64** (основная цель), macOS или Linux.
-- **Visual Studio 2022** с «Desktop development with C++».
-- **CMake** 3.16+.
-- **Qt 6.6+** (MSVC 2022 x64): Core, Gui, Widgets, Network, Svg, OpenGL,
-  ImageFormats, 5Compat.
-- **Python 3.10+**.
+- **Windows 10/11 x64** — основная цель.
+- **Visual Studio 2022** с «Desktop development with C++» и toolset **14.44**.
+- **Python 3.10+** в `PATH`.
 - **Git**.
-- **7-Zip** (tdesktop использует при сборке зависимостей).
-- **Go 1.23+** — для ядра.
+- **Go 1.23+** — для ядра Codef1xLink.
+- **~25 ГБ свободного места**.
+- **CMake** (идёт с Visual Studio).
 
-Локально сейчас этих инструментов нет, поэтому основной путь — GitHub Actions.
+Отдельно ставить Qt **не нужно**: `prepare/win.bat` собирает статический
+Qt 6.12.0 и все зависимости сам. Это долго (часы) и требует терпения, зато
+потом `Telegram.exe` не тащит за собой Qt DLL.
 
-Апстрим tdesktop разрабатывается в ветке `dev`, но для сборки фиксируем
-релизный тег (сейчас `v7.5.1`), иначе сборка может внезапно сломаться.
+Апстрим разрабатывается в ветке `dev`, но мы фиксируем релизный тег
+(сейчас `v7.5.1`), иначе сборка может внезапно сломаться.
 
 ## Ключи Telegram
 
 Свой `api_id` и `api_hash` обязательны: официальный ключ зарезервирован за
 Telegram. Получить: <https://my.telegram.org> → *API development tools*.
 
-В CI это секреты репозитория:
+В CI это секреты репозитория `TDESKTOP_API_ID` и `TDESKTOP_API_HASH`
+(см. [SECRETS.md](SECRETS.md)).
 
-- `TDESKTOP_API_ID`
-- `TDESKTOP_API_HASH`
+Локально они передаются в `configure.bat`:
 
-Локально они передаются в CMake:
-
-```powershell
-cmake -S build/desktop -B build/desktop/out `
-  -G "Visual Studio 17 2022" -A x64 `
-  -DCMAKE_PREFIX_PATH="C:\Qt\6.8.2\msvc2022_64" `
-  -DTDESKTOP_API_ID=1234567 `
-  -DTDESKTOP_API_HASH=ваш_хеш
+```bat
+configure.bat x64 -D TDESKTOP_API_ID=1234567 -D TDESKTOP_API_HASH=ваш_хеш
 ```
 
 Ключ попадает в бинарник — это нормально для клиента, но публиковать его
@@ -42,45 +36,74 @@ cmake -S build/desktop -B build/desktop/out `
 
 ## Порядок сборки
 
-```bash
-# 1. Go-ядро -> build/core/codef1xlink.dll
+Все команды — из **Native Tools Command Prompt for VS 2022 x64** с toolset
+14.44 (`vcvars64.bat -vcvars_ver=14.44`).
+
+```bat
+:: 1. Go-ядро -> dist\codef1xlink.dll
 bash scripts/build-core.sh
 
-# 2. Чистое дерево tdesktop + оверлей + патчи
+:: 2. Чистое дерево tdesktop + оверлей + патчи
 python scripts/prepare-desktop-tree.py --destination build/desktop --ref v7.5.1
 
-# 3. Конфигурация и сборка
-cmake -S build/desktop -B build/desktop/out -G "Visual Studio 17 2022" -A x64 ^
-  -DCMAKE_PREFIX_PATH="C:\Qt\6.8.2\msvc2022_64"
-cmake --build build/desktop/out --config Release --target Telegram
+:: 3. Зависимости: Qt 6.12.0, OpenSSL, FFmpeg и остальное.
+::    Первый раз — часы. Кэш лежит в build\Libraries и build\ThirdParty.
+build\desktop\Telegram\build\prepare\win.bat skip-release silent
+
+:: 4. Конфигурация
+cd build\desktop\Telegram
+configure.bat x64 -D TDESKTOP_API_ID=1234567 -D TDESKTOP_API_HASH=ваш_хеш -D CMAKE_CONFIGURATION_TYPES=Debug
+
+:: 5. Сборка
+cd ..
+cmake --build out --config Debug --parallel
 ```
 
-Готовый `Telegram.exe` — в `build/desktop/out/Release/`.
-Рядом положите `codef1xlink.dll`, иначе мост не загрузится.
+Готовый `Telegram.exe` — в `build\desktop\out\Debug\`. Рядом положите
+`codef1xlink.dll`, иначе мост не загрузится.
+
+### Release
+
+Для Release нужен Qt с release-конфигурацией, поэтому шаг 3 запускается без
+`skip-release`:
+
+```bat
+build\desktop\Telegram\build\prepare\win.bat silent
+```
+
+Дальше `configure.bat` и сборка с `-D CMAKE_CONFIGURATION_TYPES=Release` и
+`--config Release`. Это дольше и требует больше диска.
 
 ## CI
 
-`.github/workflows/desktop.yml` (ручной запуск):
+`.github/workflows/desktop.yml` (ручной запуск) повторяет официальный
+workflow tdesktop:
 
-1. ставит Qt и Go;
-2. собирает `codef1xlink.dll`;
-3. готовит дерево tdesktop;
-4. конфигурирует и собирает `Telegram`;
-5. выкладывает `Telegram.exe` и библиотеку артефактом.
+1. освобождает диск раннера;
+2. клонирует tdesktop `v7.5.1` с сабмодулями;
+3. копирует оверлей и применяет патчи;
+4. включает MSVC x64 / SDK 10.0.26100.0 / toolset 14.44;
+5. кэширует `TBuild\ThirdParty` и `TBuild\Libraries\win64`;
+6. собирает `codef1xlink.dll`;
+7. запускает `prepare/win.bat skip-release silent`;
+8. конфигурирует и собирает Debug;
+9. пакует `Telegram.exe` + `codef1xlink.dll` в zip-артефакт.
 
-Первый запуск почти наверняка упрётся в зависимости tdesktop — это нормально,
-workflow нужен, чтобы итеративно чинить сборку в одинаковом окружении.
+Первый запуск без кэша идёт несколько часов. Последующие — заметно быстрее.
+Если сборка упала, смотрите шаг, на котором это произошло: чаще всего это
+зависимости, а не наш код.
 
 ## Типичные проблемы
 
 | Симптом | Причина |
 |---|---|
-| `Qt6 not found` | Неверный `CMAKE_PREFIX_PATH` или архитектура Qt |
-| `Cannot find compiler` | Запуск не из Developer PowerShell |
-| `LNK2019` на символах Qt | Не хватает модуля (`qtimageformats`, `qt5compat`) |
+| `Could not find Boost` | Не запускался `prepare/win.bat` |
+| `Qt6 not found` | Не запускался `prepare/win.bat` или не тот toolset |
+| `Cannot find compiler` | Запуск не из Native Tools Command Prompt |
+| `Platform environment variable is not set` | То же: нужен vcvars |
 | `codef1xlink.dll` не найден | DLL не лежит рядом с `Telegram.exe` |
-| Пустое окно настроек | Ядро не инициализировано, смотрите лог `codef1x::LastError()` |
-| Сборка падает на сабмодулях | `git submodule update --init --recursive` |
+| Пустое окно настроек | Ядро не инициализировано, смотрите `codef1x::LastError()` |
+| Не хватает места | Кэш и `build/` занимают десятки ГБ |
 
 ## Подпись
 

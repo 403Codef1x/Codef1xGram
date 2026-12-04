@@ -48,13 +48,9 @@ go test ./...        # из core/
 bash scripts/build-core.sh
 ```
 
-Сборка клиента:
-
-```bash
-python scripts/prepare-desktop-tree.py --destination build/desktop
-cmake -S build/desktop -B build/desktop/out
-cmake --build build/desktop/out --config Release
-```
+Сборка клиента — по официальной схеме tdesktop: сначала
+`Telegram/build/prepare/win.bat` собирает Qt и зависимости, затем
+`configure.bat` и CMake. Пошагово — в [docs/BUILD-DESKTOP.md](docs/BUILD-DESKTOP.md).
 
 Подробности — в [docs/PLAN.md](docs/PLAN.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 и [docs/BUILD-DESKTOP.md](docs/BUILD-DESKTOP.md). Секреты CI — в
