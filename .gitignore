@@ -1,0 +1,35 @@
+# Сборка
+build/
+out/
+dist/
+*.exe
+*.dll
+*.so
+*.dylib
+*.a
+*.lib
+*.pdb
+*.ilk
+*.obj
+
+# Go
+*.test
+*.out
+
+# Python
+__pycache__/
+*.pyc
+
+# Редакторы и ОС
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Локальные секреты и ключи
+.env
+*.keystore
+*.jks
+google-services.json
+service-account*.json

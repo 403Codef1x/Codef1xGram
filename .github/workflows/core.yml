@@ -1,0 +1,74 @@
+name: core
+
+on:
+  push:
+    paths:
+      - "core/**"
+      - "bind/**"
+      - "runtime/**"
+      - "go.work"
+      - ".github/workflows/core.yml"
+  pull_request:
+    paths:
+      - "core/**"
+      - "bind/**"
+      - "runtime/**"
+      - "go.work"
+      - ".github/workflows/core.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.x"
+          cache: false
+
+      - name: Тесты ядра
+        working-directory: core
+        run: go test ./...
+
+      - name: go vet
+        working-directory: core
+        run: go vet ./...
+
+  library:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.x"
+          cache: false
+
+      - name: Зависимости кросс-сборки
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64
+
+      - name: Linux .so
+        working-directory: bind
+        run: |
+          mkdir -p ../dist
+          CGO_ENABLED=1 go build -trimpath -buildmode=c-shared \
+            -o ../dist/libcodef1xlink.so ./cabi
+
+      - name: Windows .dll
+        working-directory: bind
+        run: |
+          mkdir -p ../dist
+          CGO_ENABLED=1 GOOS=windows GOARCH=amd64 \
+            CC=x86_64-w64-mingw32-gcc \
+            go build -trimpath -buildmode=c-shared \
+            -o ../dist/codef1xlink.dll ./cabi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codef1xlink-libs
+          path: dist/*
+          if-no-files-found: error

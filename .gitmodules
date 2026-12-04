@@ -1,0 +1,7 @@
+[submodule "vendor/tdesktop"]
+	path = vendor/tdesktop
+	url = https://github.com/telegramdesktop/tdesktop.git
+	branch = master
+	# Апстрим — артефакт сборки (оверлей + патчи), его грязность не должна
+	# попадать в git status родителя.
+	ignore = dirty

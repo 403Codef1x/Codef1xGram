@@ -1,0 +1,64 @@
+name: desktop
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Тег или SHA tdesktop"
+        required: false
+        default: "master"
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    timeout-minutes: 180
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.x"
+          cache: false
+
+      - name: Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.2"
+          arch: "win64_msvc2022_64"
+          modules: "qtimageformats qt5compat"
+          cache: true
+
+      - name: Ядро Codef1xLink
+        shell: bash
+        run: bash scripts/build-core.sh "$GITHUB_WORKSPACE/dist"
+
+      - name: Дерево tdesktop
+        run: python scripts/prepare-desktop-tree.py --destination build/desktop --ref "${{ inputs.ref }}"
+
+      - name: CMake configure
+        run: >
+          cmake -S build/desktop -B build/desktop/out
+          -G "Visual Studio 17 2022" -A x64
+          -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+          -DDESKTOP_APP_USE_PACKAGED=OFF
+          -DTDESKTOP_API_ID="$env:TDESKTOP_API_ID"
+          -DTDESKTOP_API_HASH="$env:TDESKTOP_API_HASH"
+        env:
+          TDESKTOP_API_ID: ${{ secrets.TDESKTOP_API_ID }}
+          TDESKTOP_API_HASH: ${{ secrets.TDESKTOP_API_HASH }}
+
+      - name: CMake build
+        run: cmake --build build/desktop/out --config Release --target Telegram
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codef1xgram-windows
+          path: |
+            build/desktop/out/**/Telegram.exe
+            dist/*
+          if-no-files-found: warn

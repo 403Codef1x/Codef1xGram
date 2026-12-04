@@ -1,0 +1,20 @@
+* text=auto
+
+# Скрипты и конфиги должны оставаться с LF: их исполняет bash в CI.
+*.sh text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.go text eol=lf
+*.cpp text eol=lf
+*.h text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.patch text eol=lf
+
+# Бинарники не трогаем.
+*.png binary
+*.jpg binary
+*.ico binary
+*.dll binary
+*.exe binary
