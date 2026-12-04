@@ -1,0 +1,21 @@
+diff --git a/Telegram/CMakeLists.txt b/Telegram/CMakeLists.txt
+index f5d372a..973f38a 100644
+--- a/Telegram/CMakeLists.txt
++++ b/Telegram/CMakeLists.txt
+@@ -20,6 +20,7 @@ add_subdirectory(lib_translate)
+ add_subdirectory(lib_webrtc)
+ add_subdirectory(lib_webview)
+ add_subdirectory(codegen)
++add_subdirectory(codef1x)
+ 
+ get_filename_component(src_loc SourceFiles REALPATH)
+ get_filename_component(res_loc Resources REALPATH)
+@@ -86,6 +87,8 @@ include(cmake/test_wallet_phrase_shares.cmake)
+ 
+ set_target_properties(Telegram PROPERTIES AUTOMOC ON)
+ 
++target_link_libraries(Telegram PRIVATE codef1x_bridge)
++
+ target_link_libraries(Telegram
+ PRIVATE
+     tdesktop::lib_fido2
