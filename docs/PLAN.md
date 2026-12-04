@@ -23,7 +23,7 @@
 
 ## Фаза 1 — чистая сборка tdesktop (MVP, часть 1)
 
-- [ ] Закрепить ревизию tdesktop тегом в `scripts/prepare-desktop-tree.py`.
+- [ ] Закрепить ревизию tdesktop тегом `v7.5.1` в `scripts/prepare-desktop-tree.py`.
 - [ ] Собрать чистый tdesktop в GitHub Actions на Windows.
 - [ ] Добавить `0001-cmake-codef1x.patch`: `add_subdirectory(codef1x)`.
 - [ ] Добавить `0002-application-init-core.patch`: `codef1x::Init`.

@@ -6,7 +6,7 @@ on:
       ref:
         description: "Тег или SHA tdesktop"
         required: false
-        default: "master"
+        default: "v7.5.1"
 
 jobs:
   build-windows:

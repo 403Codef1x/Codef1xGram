@@ -108,8 +108,8 @@ def main() -> int:
     )
     parser.add_argument(
         "--ref",
-        default="master",
-        help="тег, ветка или SHA tdesktop (по умолчанию master)",
+        default="v7.5.1",
+        help="тег, ветка или SHA tdesktop (по умолчанию v7.5.1)",
     )
     parser.add_argument("--url", default=DEFAULT_URL, help="URL репозитория tdesktop")
     args = parser.parse_args()
