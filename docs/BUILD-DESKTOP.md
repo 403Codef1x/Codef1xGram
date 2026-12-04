@@ -14,6 +14,9 @@
 
 Локально сейчас этих инструментов нет, поэтому основной путь — GitHub Actions.
 
+Апстрим tdesktop разрабатывается в ветке `dev`, но для сборки фиксируем
+релизный тег (сейчас `v7.5.1`), иначе сборка может внезапно сломаться.
+
 ## Ключи Telegram
 
 Свой `api_id` и `api_hash` обязательны: официальный ключ зарезервирован за
@@ -44,7 +47,7 @@ cmake -S build/desktop -B build/desktop/out `
 bash scripts/build-core.sh
 
 # 2. Чистое дерево tdesktop + оверлей + патчи
-python scripts/prepare-desktop-tree.py --destination build/desktop --ref <тег>
+python scripts/prepare-desktop-tree.py --destination build/desktop --ref v7.5.1
 
 # 3. Конфигурация и сборка
 cmake -S build/desktop -B build/desktop/out -G "Visual Studio 17 2022" -A x64 ^
