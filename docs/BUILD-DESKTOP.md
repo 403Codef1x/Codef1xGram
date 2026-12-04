@@ -48,31 +48,25 @@ python scripts/prepare-desktop-tree.py --destination build/desktop --ref v7.5.1
 
 :: 3. Зависимости: Qt 6.12.0, OpenSSL, FFmpeg и остальное.
 ::    Первый раз — часы. Кэш лежит в build\Libraries и build\ThirdParty.
-build\desktop\Telegram\build\prepare\win.bat skip-release silent
+build\desktop\Telegram\build\prepare\win.bat silent
 
 :: 4. Конфигурация
 cd build\desktop\Telegram
-configure.bat x64 -D TDESKTOP_API_ID=1234567 -D TDESKTOP_API_HASH=ваш_хеш -D CMAKE_CONFIGURATION_TYPES=Debug
+configure.bat x64 -D TDESKTOP_API_ID=1234567 -D TDESKTOP_API_HASH=ваш_хеш -D CMAKE_CONFIGURATION_TYPES=Release
 
 :: 5. Сборка
 cd ..
-cmake --build out --config Debug --parallel
+cmake --build out --config Release --parallel
 ```
 
-Готовый `Telegram.exe` — в `build\desktop\out\Debug\`. Рядом положите
+Готовый `Telegram.exe` — в `build\desktop\out\Release\`. Рядом положите
 `codef1xlink.dll`, иначе мост не загрузится.
 
-### Release
+### Debug
 
-Для Release нужен Qt с release-конфигурацией, поэтому шаг 3 запускается без
-`skip-release`:
-
-```bat
-build\desktop\Telegram\build\prepare\win.bat silent
-```
-
-Дальше `configure.bat` и сборка с `-D CMAKE_CONFIGURATION_TYPES=Release` и
-`--config Release`. Это дольше и требует больше диска.
+Debug собирается быстрее (`prepare\win.bat skip-release silent`), но требует
+debug-библиотек Visual Studio и не подходит для раздачи: на обычном ПК он
+может не запуститься. Используйте его только для отладки.
 
 ## CI
 
@@ -85,8 +79,8 @@ workflow tdesktop:
 4. включает MSVC x64 / SDK 10.0.26100.0 / toolset 14.44;
 5. кэширует `TBuild\ThirdParty` и `TBuild\Libraries\win64`;
 6. собирает `codef1xlink.dll`;
-7. запускает `prepare/win.bat skip-release silent`;
-8. конфигурирует и собирает Debug;
+7. запускает `prepare/win.bat silent` (Qt debug + release);
+8. конфигурирует и собирает Release;
 9. пакует `Telegram.exe` + `codef1xlink.dll` в zip-артефакт.
 
 Первый запуск без кэша идёт несколько часов. Последующие — заметно быстрее.
