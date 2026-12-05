@@ -101,7 +101,7 @@ jobs:
       - name: Зависимости tdesktop
         run: |
           set CARGO_INCREMENTAL=0
-          "%TBUILD%\tdesktop\Telegram\build\prepare\win.bat" silent
+          "%TBUILD%\tdesktop\Telegram\build\prepare\win.bat" skip-release silent
 
       - name: Сохранить зависимости
         if: steps.cache.outputs.cache-hit != 'true'
@@ -122,20 +122,24 @@ jobs:
           call configure.bat x64 ^
             -D TDESKTOP_API_ID=%TDESKTOP_API_ID% ^
             -D TDESKTOP_API_HASH=%TDESKTOP_API_HASH% ^
-            -D CMAKE_CONFIGURATION_TYPES=Release
+            -D CMAKE_CONFIGURATION_TYPES=Debug
 
       - name: Сборка
         working-directory: ${{ env.TBUILD }}\tdesktop
-        run: cmake --build out --config Release --parallel 2
+        run: cmake --build out --config Debug --parallel 2
 
       - name: Упаковка
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          $out = Join-Path $env:TBUILD 'tdesktop\out\Release'
+          $out = Join-Path $env:TBUILD 'tdesktop\out\Debug'
           if (-not (Test-Path "$out\Telegram.exe")) { throw "Telegram.exe not found in $out" }
           Copy-Item dist\* $out -Force -ErrorAction SilentlyContinue
-          Compress-Archive -Path "$out\*" -DestinationPath "dist\Codef1xGram-windows.zip" -Force
+          $crt = Get-ChildItem "C:\Program Files\Microsoft Visual Studio\2022\*\VC\Redist\MSVC\*\debug_nonredist\x64\Microsoft.VC*.DebugCRT" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($crt) { Copy-Item "$($crt.FullName)\*.dll" $out -Force -ErrorAction SilentlyContinue }
+          $ucrt = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\ucrt\ucrtbased.dll" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($ucrt) { Copy-Item $ucrt.FullName $out -Force -ErrorAction SilentlyContinue }
+          Compress-Archive -Path "$out\*" -DestinationPath "dist\Codef1xGram-windows-debug.zip" -Force
 
       - uses: actions/upload-artifact@v4
         with:
