@@ -62,7 +62,7 @@ jobs:
           shopt -s nullglob
           for patch in patches/desktop/*.patch; do
             echo "==> $patch"
-            git -C "$tree" apply --3way "$patch"
+            git -C "$tree" apply --whitespace=nowarn "$GITHUB_WORKSPACE/$patch"
           done
 
       - name: Native Tools

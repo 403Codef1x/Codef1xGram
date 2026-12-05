@@ -78,13 +78,18 @@ def apply_patches(destination: Path) -> None:
 
     for patch in patches:
         print(f"==> применяю {patch.name}")
-        result = subprocess.run(
-            ["git", "-C", str(destination), "apply", "--3way", str(patch)],
-            text=True,
-            capture_output=True,
-        )
-        if result.returncode != 0:
-            sys.stderr.write(result.stderr)
+        result = None
+        for args in (["apply", "--whitespace=nowarn"], ["apply", "--3way"]):
+            result = subprocess.run(
+                ["git", "-C", str(destination), *args, str(patch)],
+                text=True,
+                capture_output=True,
+            )
+            if result.returncode == 0:
+                break
+        if result is None or result.returncode != 0:
+            if result is not None:
+                sys.stderr.write(result.stderr)
             raise SystemExit(f"патч не применился: {patch.name}")
 
 

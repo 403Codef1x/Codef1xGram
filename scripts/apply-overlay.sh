@@ -29,7 +29,7 @@ cp -R "$overlay/." "$tree/"
 shopt -s nullglob
 for patch in "$patches"/*.patch; do
     echo "==> применяю $(basename "$patch")"
-    if ! git -C "$tree" apply --3way "$patch"; then
+    if ! git -C "$tree" apply --whitespace=nowarn "$patch"; then
         echo "патч не применился: $patch" >&2
         exit 1
     fi
