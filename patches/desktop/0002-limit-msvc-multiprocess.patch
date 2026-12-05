@@ -1,0 +1,13 @@
+diff --git a/cmake/options_win.cmake b/cmake/options_win.cmake
+index a1ce6f0..d888497 100644
+--- a/cmake/options_win.cmake
++++ b/cmake/options_win.cmake
+@@ -31,7 +31,7 @@ if (MSVC)
+         # /Qspectre
+         /utf-8
+         /W4
+-        /MP     # Enable multi process build.
++        /MP1    # Enable multi process build.
+         /EHsc   # Catch C++ exceptions only, extern C functions never throw a C++ exception.
+         /w15038 # wrong initialization order
+         /w14265 # class has virtual functions, but destructor is not virtual
